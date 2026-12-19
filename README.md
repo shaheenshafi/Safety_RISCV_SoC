@@ -167,6 +167,7 @@ Details and the board captures are in `results/`.
 
 Limitations are listed in `docs/KNOWN_LIMITATIONS.md`.
 
-## Third-party code
+## License
 
-`ip/ibex/` is lowRISC Ibex, Apache-2.0, used as published.
+Apache-2.0, see `LICENSE`. `ip/ibex/` is lowRISC Ibex, also Apache-2.0,
+used as published.
