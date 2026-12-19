@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 # Safety-Oriented RISC-V SoC - unattended complete run
 #
-#   source E:/Dissertation/Working_Model_RISCV/scripts/vivado/freeze_run.tcl
+#   source <repo>/scripts/vivado/freeze_run.tcl
 #
 # 1. Regenerates the Vivado project.
 # 2. Runs the complete behavioural regression (all simulation sets).

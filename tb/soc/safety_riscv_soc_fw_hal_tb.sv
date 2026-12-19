@@ -1,8 +1,12 @@
 `timescale 1ns/1ps
 
 `include "fw_images.vh"
+// -----------------------------------------------------------------------------
+// Platform layer test on both cores: profile selection and heartbeat.
+// Firmware: fw/src/apps/hal_test.
+// -----------------------------------------------------------------------------
 
-module safety_riscv_soc_stage5_hal_tb;
+module safety_riscv_soc_fw_hal_tb;
 
   reg clk_i = 0;
   reg rst_ni = 0;
@@ -40,8 +44,8 @@ module safety_riscv_soc_stage5_hal_tb;
   localparam [31:0] PASS_MARKER = 32'h50415353;
   localparam [31:0] SAFETY_STATUS = 32'h0000000D;
 
-  safety_riscv_soc_stage4f #(
-      .MemInitFile(`FW_STAGE5_HAL_TEST)
+  safety_riscv_soc #(
+      .MemInitFile(`FW_HAL_TEST)
   ) dut (
       .clk_i(clk_i),
       .rst_ni(rst_ni),
@@ -152,7 +156,7 @@ module safety_riscv_soc_stage5_hal_tb;
   end
 
   initial begin
-    $display("Starting Stage5 HAL dual-core integration test");
+    $display("Starting HAL dual-core integration test");
 
     repeat (4) @(posedge clk_i);
     #1;
@@ -182,7 +186,7 @@ module safety_riscv_soc_stage5_hal_tb;
       $fatal(1, "Insufficient or inconsistent heartbeat activity");
 
     $display("");
-    $display("STAGE5 HAL DUAL-CORE INTEGRATION: PASS");
+    $display("HAL DUAL-CORE INTEGRATION: PASS");
     $display("Safety profile              : CONFIRMED");
     $display("Core A firmware marker      : CONFIRMED");
     $display("Core B firmware marker      : CONFIRMED");

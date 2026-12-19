@@ -2,7 +2,7 @@
 # Safety-Oriented RISC-V SoC - Vivado project generator
 #
 # Usage (Vivado Tcl Console):
-#   source E:/Dissertation/Working_Model_RISCV/scripts/vivado/create_project.tcl
+#   source <repo>/scripts/vivado/create_project.tcl
 #
 # Creates  build/vivado/safety_riscv_soc.xpr  from the sources in this
 # repository. The project is a generated artefact: it references the sources
@@ -31,9 +31,9 @@ if {[llength [get_projects -quiet]] > 0} {
 # ------------------------------------------------------------------------------
 # 1. Generated header with absolute firmware image paths
 # ------------------------------------------------------------------------------
-set demo_fw [file join $root fw images stage5_battery_monitor_demo.vmem]
+set demo_fw [file join $root fw images battery_monitor_demo.vmem]
 if {![file exists $demo_fw]} {
-    error "Demo firmware image not found: $demo_fw\nBuild it first in WSL: bash /mnt/e/Dissertation/Working_Model_RISCV/fw/build_demo.sh"
+    error "Firmware image not found: $demo_fw (see fw/build.sh)"
 }
 file mkdir $gen_dir
 set fh [open [file join $gen_dir fw_images.vh] w]
@@ -75,12 +75,12 @@ set design_files [list \
     [file join $root rtl safety dcls_response_error_monitor.v] \
     [file join $root rtl safety dcls_fault_injector.v] \
     [file join $root rtl safety core_response_fault_injector.v] \
-    [file join $root rtl safety safety_fault_manager_stage4f.v] \
-    [file join $root rtl safety safety_mmio_config_stage4f.v] \
+    [file join $root rtl safety safety_fault_manager.v] \
+    [file join $root rtl safety safety_mmio_config.v] \
     [file join $root rtl safety safety_execution_supervisor.v] \
     [file join $root rtl safety safety_diagnostic_logger.v] \
-    [file join $root rtl soc safety_riscv_soc_stage1_mmio.v] \
-    [file join $root rtl soc safety_riscv_soc_stage4f.v] \
+    [file join $root rtl soc core_channel.v] \
+    [file join $root rtl soc safety_riscv_soc.v] \
     [file join $root rtl board arty_a7_clock_gen.v] \
     [file join $root rtl board uart_tx.v] \
     [file join $root rtl board board_input_debounce.v] \
@@ -141,7 +141,7 @@ foreach f $sva_all {
     if {![file exists $f]} { error "Missing assertion file: $f" }
 }
 
-proc add_simset {name top tb_files unit_srcs plusarg} {
+proc add_simset {name top tb_files unit_srcs plusarg {no_sva {}}} {
     global inc_dirs sva_dir sva_all
     if {[llength [get_filesets -quiet $name]] == 0} {
         create_fileset -simset $name
@@ -158,7 +158,7 @@ proc add_simset {name top tb_files unit_srcs plusarg} {
             set m [file rootname [file tail $src]]
             regsub {^safety_} $m {} short
             set sva [file join $sva_dir "sva_${short}.sv"]
-            if {[file exists $sva]} {
+            if {[file exists $sva] && [lsearch $no_sva [file tail $sva]] < 0} {
                 add_files -norecurse -fileset $fs $sva
             }
         }
@@ -201,10 +201,9 @@ set tb_uvm [file join $root tb uvm]
 add_simset uvm_safety_manager safety_manager_uvm_tb \
     [list [file join $tb_uvm safety_manager_if.sv] \
           [file join $tb_uvm safety_manager_pkg.sv] \
-          [file join $tb_uvm safety_manager_uvm_tb.sv] \
-          [file join $sva_dir sva_fault_manager.sv]] \
+          [file join $tb_uvm safety_manager_uvm_tb.sv]] \
     [list [file join $rtl_s safety_execution_supervisor.v] \
-          [file join $rtl_s safety_fault_manager_stage4f.v] \
+          [file join $rtl_s safety_fault_manager.v] \
           [file join $rtl_s safety_diagnostic_logger.v]] ""
 
 # Checker sensitivity (mutation) runs: the same environment with one
@@ -216,9 +215,10 @@ foreach m {1 2 3} {
               [file join $tb_uvm safety_manager_pkg.sv] \
               [file join $tb_uvm safety_manager_uvm_tb.sv]] \
         [list [file join $rtl_s safety_execution_supervisor.v] \
-              [file join $rtl_s safety_fault_manager_stage4f.v] \
+              [file join $rtl_s safety_fault_manager.v] \
               [file join $rtl_s safety_diagnostic_logger.v]] \
-        "UVM_TESTNAME=safety_manager_mutation_test -testplusarg MUTATION=${m}"
+        "UVM_TESTNAME=safety_manager_mutation_test -testplusarg MUTATION=${m}" \
+        {sva_fault_manager.sv}
 }
 
 foreach fs [get_filesets uvm_*] {
@@ -227,8 +227,8 @@ foreach fs [get_filesets uvm_*] {
 }
 
 # --- SoC tests: safety mechanisms (one testbench, one scenario per set) ----
-set tb4f [list [file join $tb_soc safety_riscv_soc_stage4f_tb.sv]]
-add_simset soc_safety_heartbeat safety_riscv_soc_stage4f_tb $tb4f {} ""
+set tb_soc_main [list [file join $tb_soc safety_riscv_soc_tb.sv]]
+add_simset soc_safety_heartbeat safety_riscv_soc_tb $tb_soc_main {} ""
 foreach {setname plusarg} {
     soc_safety_data_request_stability   ibex_data_stability_test
     soc_safety_data_response_fault      dcls_core_b_data_response_fault_test
@@ -245,18 +245,18 @@ foreach {setname plusarg} {
     soc_safety_supervisor_mmio_contain  supervisor_mmio_containment_test
     soc_safety_heartbeat_loss           supervisor_timeout_test
 } {
-    add_simset $setname safety_riscv_soc_stage4f_tb $tb4f {} $plusarg
+    add_simset $setname safety_riscv_soc_tb $tb_soc_main {} $plusarg
 }
 
 # --- SoC tests: native Ibex double fault and firmware ----------------------
-add_simset soc_native_double_fault safety_riscv_soc_stage4f_native_double_fault_tb \
-    [list [file join $tb_soc safety_riscv_soc_stage4f_native_double_fault_tb.sv]] {} ""
-add_simset soc_fw_smoke   safety_riscv_soc_stage5_tb \
-    [list [file join $tb_soc safety_riscv_soc_stage5_tb.sv]] {} ""
-add_simset soc_fw_hal     safety_riscv_soc_stage5_hal_tb \
-    [list [file join $tb_soc safety_riscv_soc_stage5_hal_tb.sv]] {} ""
-add_simset soc_fw_battery safety_riscv_soc_stage5_battery_tb \
-    [list [file join $tb_soc safety_riscv_soc_stage5_battery_tb.sv]] {} ""
+add_simset soc_native_double_fault safety_riscv_soc_double_fault_tb \
+    [list [file join $tb_soc safety_riscv_soc_double_fault_tb.sv]] {} ""
+add_simset soc_fw_smoke   safety_riscv_soc_fw_smoke_tb \
+    [list [file join $tb_soc safety_riscv_soc_fw_smoke_tb.sv]] {} ""
+add_simset soc_fw_hal     safety_riscv_soc_fw_hal_tb \
+    [list [file join $tb_soc safety_riscv_soc_fw_hal_tb.sv]] {} ""
+add_simset soc_fw_battery safety_riscv_soc_fw_battery_tb \
+    [list [file join $tb_soc safety_riscv_soc_fw_battery_tb.sv]] {} ""
 
 # --- Same workload in Basic, Safety and Diagnostic: execution-time cost ----
 add_simset soc_profile_performance safety_riscv_soc_profile_perf_tb \
@@ -274,10 +274,9 @@ catch {delete_fileset sim_1}
 # Implementation strategy
 #
 # The longest path (instruction decode -> ALU -> branch -> cross-core
-# comparison -> data grant, 32 logic levels) uses almost the whole 20 ns
-# period, so the default strategy closes timing only by a small margin and
-# not on every placement. This strategy adds physical optimisation before
-# and after routing.
+# comparison -> data grant, about 31 logic levels) is close to the 25 ns
+# period. This strategy adds physical optimisation before and after
+# routing.
 # -----------------------------------------------------------------------------
 set_property strategy Performance_ExplorePostRoutePhysOpt [get_runs impl_1]
 

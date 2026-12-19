@@ -1,8 +1,14 @@
 `timescale 1ns/1ps
 
 `include "fw_images.vh"
+// -----------------------------------------------------------------------------
+// Battery-monitor workload on both cores in the Safety profile. The image
+// starts with a stale PASS in RAM; the test checks that the firmware
+// clears it and publishes a fresh, correct result.
+// Firmware: fw/src/apps/battery_monitor.
+// -----------------------------------------------------------------------------
 
-module safety_riscv_soc_stage5_battery_tb;
+module safety_riscv_soc_fw_battery_tb;
 
   reg clk_i = 0;
   reg rst_ni = 0;
@@ -88,8 +94,8 @@ module safety_riscv_soc_stage5_battery_tb;
     end
   endfunction
 
-  safety_riscv_soc_stage4f #(
-      .MemInitFile(`FW_STAGE5_BATTERY_MONITOR_STALE_PASS)
+  safety_riscv_soc #(
+      .MemInitFile(`FW_BATTERY_MONITOR_STALE_PASS)
   ) dut (
       .clk_i(clk_i),
       .rst_ni(rst_ni),
@@ -369,7 +375,7 @@ module safety_riscv_soc_stage5_battery_tb;
       core_b_summary[i] = 0;
     end
 
-    $display("Starting Stage5 battery dual-core integration test");
+    $display("Starting battery dual-core integration test");
     $display("Initial RAM image: stale PASS marker and retained result records preloaded");
 
     repeat (4) @(posedge clk_i);
@@ -444,7 +450,7 @@ module safety_riscv_soc_stage5_battery_tb;
       $fatal(1, "Insufficient or inconsistent heartbeat activity");
 
     $display("");
-    $display("STAGE5 BATTERY DUAL-CORE INTEGRATION: PASS");
+    $display("BATTERY DUAL-CORE INTEGRATION: PASS");
     $display("Safety profile                 : CONFIRMED");
     $display("Core A sample records           : 14/14");
     $display("Core B sample records           : 14/14");

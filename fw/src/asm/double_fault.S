@@ -7,6 +7,7 @@
  * exception occurs before MRET and must assert double_fault_seen_o.
  *
  * This image is simulation-only and intentionally does not recover.
+ * The binary is placed at RAM word 0, so the handler sits at boot_addr.
  */
     .section .text.init, "ax", @progbits
     .option push

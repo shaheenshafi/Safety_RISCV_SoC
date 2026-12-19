@@ -1,7 +1,11 @@
+// -----------------------------------------------------------------------------
+// Response error monitor
+//
+// Compares the bus-error flag of the instruction and data responses of the
+// two core channels.
+// -----------------------------------------------------------------------------
 `timescale 1ns/1ps
 
-// External comparison of response error status for the two processor channels.
-// This is external SoC safety logic; it does not use Ibex internal protection.
 module dcls_response_error_monitor (
     input  wire compare_en_i,
 
@@ -19,8 +23,8 @@ module dcls_response_error_monitor (
     output wire data_error_mismatch_o
 );
 
-  // Error is meaningful only with a valid response. The existing transaction
-  // comparator independently detects response-valid disagreement.
+  // Error is meaningful only with a valid response. The lockstep comparator
+  // detects response-valid disagreement.
   assign instr_error_mismatch_o =
       compare_en_i &&
       core_a_instr_rvalid_i && core_b_instr_rvalid_i &&

@@ -1,6 +1,16 @@
-module safety_riscv_soc_stage1_mmio #(
-    parameter MemInitFile = "data/stage1_smoke.vmem",
-    parameter integer RamDepth = 262144,
+// -----------------------------------------------------------------------------
+// One processor channel: an unmodified Ibex core with its own dual-port RAM
+// (port A data, port B instructions), address guards, the Core B response
+// fault injector and the reset synchroniser. The SoC instantiates it twice.
+//
+// Data requests to RAM go through the paired capture stage when
+// EnablePairedDataPath = 1; requests to 0x0020_xxxx go to the shared MMIO
+// block outside this module. All bus signals the core drives or receives
+// are brought out for the lockstep comparison.
+// -----------------------------------------------------------------------------
+module core_channel #(
+    parameter MemInitFile = "",
+    parameter integer RamDepth = 4096,
     parameter EnableAddressGuard = 1'b0,
     parameter integer EnablePairedDataPath = 0
 ) (
@@ -19,8 +29,7 @@ module safety_riscv_soc_stage1_mmio #(
     // executing (emulated processor hang). Tie low for normal operation.
     input  wire       exec_stall_i,
 
-    // Optional Stage 4F paired capture-stage interface. Disabled by default
-    // so existing Stage 1/2/3 wrapper users retain the direct RAM path.
+    // Paired capture-stage interface (used when EnablePairedDataPath = 1).
     input  wire        paired_data_path_active_i,
     input  wire        paired_data_gnt_i,
     input  wire        paired_data_commit_valid_i,
@@ -31,23 +40,13 @@ module safety_riscv_soc_stage1_mmio #(
     input  wire        mmio_rvalid_i,
     input  wire [31:0] mmio_rdata_i,
 
-    // ------------------------------------------------------------------------
-    // Controlled processor-response fault injection
-    //
-    // This path is disabled for normal Stage-1/Stage-2 operation.
-    // Stage-3 may enable it for Core B to inject faults before the response
-    // reaches the Ibex core.
-    // ------------------------------------------------------------------------
+    // Response fault injection: corrupts the instruction or read data before
+    // it reaches the Ibex core. Enabled for Core B only.
     input  wire       core_response_fault_inject_enable_i,
     input  wire [2:0] core_response_fault_inject_target_i,
     input  wire [31:0] core_response_fault_inject_mask_i,
 
-    // ------------------------------------------------------------------------
-    // Observable processor-output signals
-    //
-    // These signals are exposed for redundant-channel verification and the
-    // external DCLS safety mechanism.
-    // ------------------------------------------------------------------------
+    // Bus signals of the core, observed by the lockstep comparison.
     output wire        instr_req_o,
     output wire [31:0] instr_addr_o,
     output wire        instr_rvalid_o,
@@ -156,12 +155,7 @@ module safety_riscv_soc_stage1_mmio #(
   wire [31:0] instr_rdata_to_ibex;
   wire [31:0] data_rdata_to_ibex;
 
-  // --------------------------------------------------------------------------
-  // RAM address mapping
-  //
-  // Ibex boots at 0x0010_0000.
-  // Stage-1 RAM begins at offset 0x0000_0000.
-  // --------------------------------------------------------------------------
+  // RAM address mapping: CPU address 0x0010_0000 is RAM word 0.
 
   wire [31:0] ram_instr_addr;
   wire [31:0] ram_data_addr;
@@ -187,8 +181,7 @@ module safety_riscv_soc_stage1_mmio #(
 
   assign ram_instr_addr = instr_addr - 32'h0010_0000;
 
-  // The Stage 4F paired path receives the original CPU payload from the
-  // capture registers. Its byte address is mapped to the local RAM address
+  // The paired path receives the CPU payload from the capture registers. Its byte address is mapped to the local RAM address
   // only after capture and comparison have completed.
   assign paired_data_path_active =
       (EnablePairedDataPath != 0) && paired_data_path_active_i;
@@ -221,7 +214,7 @@ module safety_riscv_soc_stage1_mmio #(
       (!EnableAddressGuard || instr_addr_in_ram);
 
   // In paired mode, RAM sees only the registered, comparison-qualified
-  // capture-stage transaction. In direct mode, preserve the original request.
+  // capture-stage transaction. In direct mode the CPU request goes straight in.
   assign ram_data_req =
       paired_data_path_active
           ? (paired_data_commit_valid_i &&
@@ -246,12 +239,12 @@ module safety_riscv_soc_stage1_mmio #(
 
   // Report a guarded data-address fault only when the processor request is
   // actually accepted. In paired mode this occurs after capture/compare;
-  // in direct mode the existing same-cycle grant behaviour is preserved.
+  // in direct mode it occurs with the same-cycle grant.
   assign data_addr_fault_o =
       EnableAddressGuard && data_req && data_gnt &&
       !data_is_mmio && !data_addr_in_ram;
 
-  // Preserve the request/grant/response protocol for invalid non-MMIO
+  // Keep the request/grant/response protocol for invalid non-MMIO
   // addresses while keeping those requests away from the RAM.
   always @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
@@ -268,7 +261,6 @@ module safety_riscv_soc_stage1_mmio #(
     end
   end
 
-  // Select the response from the addressed target.
   // Select the target that is returning a response this cycle.
   // The top-level interlock must prevent simultaneous RAM and MMIO responses.
   assign selected_data_rvalid = ram_data_rvalid | mmio_rvalid_i;
@@ -440,8 +432,7 @@ module safety_riscv_soc_stage1_mmio #(
   // --------------------------------------------------------------------------
   // Dual-port RAM
   //
-  // Capacity is RamDepth 32-bit words. Stage 4F uses 4096 words (16 KiB)
-  // per core; the shared-wrapper compatibility default is 262144 words.
+  // Capacity is RamDepth 32-bit words (4096 words = 16 KiB per core).
   //
   // Port A = data
   // Port B = instruction

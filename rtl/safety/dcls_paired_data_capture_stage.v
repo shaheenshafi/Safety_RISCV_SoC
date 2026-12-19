@@ -1,6 +1,8 @@
-`timescale 1ns/1ps
-
-// One-entry, capture-before-compare stage for a paired DCLS data channel.
+// -----------------------------------------------------------------------------
+// Paired data capture stage
+//
+// One-entry, capture-before-compare stage for the data requests of the two
+// cores.
 //
 // Cycle protocol when stage_enable_i is asserted:
 //   1. In IDLE, capture both live requests and their comparison signatures.
@@ -15,8 +17,10 @@
 // low. The verification environment must check this protocol assumption.
 //
 // When stage_enable_i is low and the stage is idle, bypass_o selects the
-// existing direct/basic-profile path. A pending transaction is never bypassed
+// direct path (Basic profile). A pending transaction is never bypassed
 // if stage_enable_i changes while the stage is in CHECK.
+// -----------------------------------------------------------------------------
+`timescale 1ns/1ps
 
 module dcls_paired_data_capture_stage #(
     parameter integer PayloadWidth = 69,

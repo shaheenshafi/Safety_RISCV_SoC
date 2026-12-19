@@ -38,8 +38,8 @@ module safety_riscv_soc_profile_perf_tb;
 
   always #5 clk = ~clk;
 
-  safety_riscv_soc_stage4f #(
-      .MemInitFile (`FW_STAGE5_BATTERY_MONITOR_DEMO)
+  safety_riscv_soc #(
+      .MemInitFile (`FW_BATTERY_MONITOR_DEMO)
   ) dut (
       .clk_i                                 (clk),
       .rst_ni                                (rst_n),

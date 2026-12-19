@@ -1,11 +1,24 @@
-module safety_riscv_soc_stage4f #(
-    parameter MemInitFile = "data/stage4f_heartbeat.vmem"
+// -----------------------------------------------------------------------------
+// Safety-oriented RISC-V SoC
+//
+// Two core channels (core_a, core_b) run the same firmware. Outside the cores:
+//   - lockstep comparison of the instruction and data buses
+//     (dcls_comparator, dcls_paired_data_capture_stage,
+//      dcls_response_error_monitor)
+//   - shared MMIO block at 0x0020_0000, implemented twice and compared
+//   - windowed watchdog and progress timeout (safety_execution_supervisor)
+//   - fault manager with safe state, and the diagnostic logger
+//   - fault injectors on the Core B side, enabled only in the Diagnostic
+//     profile
+// -----------------------------------------------------------------------------
+module safety_riscv_soc #(
+    parameter MemInitFile = ""
 ) (
     input  wire        clk_i,
     input  wire        rst_ni,
 
-    // Fault injection controls remain externally controlled.
-    // The active MMIO profile determines whether injection is permitted.
+    // Fault injection controls. They take effect only when the active
+    // profile permits fault injection.
     input  wire [1:0]  fault_inject_target_i,
     input  wire [31:0] fault_inject_mask_i,
     input  wire [2:0]  core_b_response_fault_inject_target_i,
@@ -110,10 +123,10 @@ module safety_riscv_soc_stage4f #(
   //
   // External reset assertion remains asynchronous. Deassertion is synchronised
   // to clk_i and the resulting reset is used by all SoC control logic, RAM
-  // response state, and both processor wrappers. Each Ibex wrapper retains its
-  // local two-stage reset synchronizer, including asynchronous safe-state
-  // assertion. The common release prevents Core A/Core B from independently
-  // synchronising an asynchronous board-reset release.
+  // response state, and both core channels. Each channel also has its own
+  // two-stage reset synchroniser, including asynchronous safe-state
+  // assertion. The common release makes both cores leave reset on the same
+  // clock edge.
   // --------------------------------------------------------------------------
 
   (* ASYNC_REG = "TRUE", SHREG_EXTRACT = "NO" *) reg [1:0] soc_reset_release_sync;
@@ -207,7 +220,7 @@ module safety_riscv_soc_stage4f #(
   // --------------------------------------------------------------------------
   // MMIO region and request matching
   //
-  // The wrapper reserves the complete 0x0020_xxxx region for MMIO.
+  // The core channel reserves the complete 0x0020_xxxx region for MMIO.
   // Only the six implemented registers are accepted by this top-level.
   // --------------------------------------------------------------------------
 
@@ -285,7 +298,7 @@ module safety_riscv_soc_stage4f #(
   // into one ("decloning"), which would silently remove the redundancy that
   // the replica-integrity check relies on.
   (* DONT_TOUCH = "true" *)
-  safety_mmio_config_stage4f u_mmio_config (
+  safety_mmio_config u_mmio_config (
       .clk_i                    (clk_i),
       .rst_ni                   (soc_rst_ni),
 
@@ -322,7 +335,7 @@ module safety_riscv_soc_stage4f #(
   );
 
   (* DONT_TOUCH = "true" *)
-  safety_mmio_config_stage4f u_mmio_config_replica (
+  safety_mmio_config u_mmio_config_replica (
       .clk_i                    (clk_i),
       .rst_ni                   (soc_rst_ni),
 
@@ -360,7 +373,7 @@ module safety_riscv_soc_stage4f #(
 
   // Detect single-replica divergence in transaction handshake, returned data,
   // and state that controls runtime safety policy. Configuration complement
-  // faults remain a separate source (0x05) and retain their original priority.
+  // faults remain a separate source (0x05) with their own priority.
   assign mmio_replica_integrity_fault =
       (mmio_gnt_a != mmio_gnt_b) ||
       (mmio_rvalid_a != mmio_rvalid_b) ||
@@ -408,7 +421,7 @@ module safety_riscv_soc_stage4f #(
   // Core A: independent RISC-V execution channel
   // --------------------------------------------------------------------------
 
-  safety_riscv_soc_stage1_mmio #(
+  core_channel #(
       .MemInitFile(MemInitFile),
       .RamDepth(4096),
       .EnableAddressGuard(1'b1),
@@ -457,7 +470,7 @@ module safety_riscv_soc_stage4f #(
   // Core B: independent redundant execution channel
   // --------------------------------------------------------------------------
 
-  safety_riscv_soc_stage1_mmio #(
+  core_channel #(
       .MemInitFile(MemInitFile),
       .RamDepth(4096),
       .EnableAddressGuard(1'b1),
@@ -523,8 +536,8 @@ module safety_riscv_soc_stage4f #(
   // Data request payload layout:
   // {write-enable, byte-enable, CPU byte address, write data}.
   // Write data is masked for reads because it is not a meaningful read
-  // request field. The captured Core B payload remains the original, unmodified
-  // processor output; only its comparison signature uses the injector output.
+  // request field. The captured Core B payload is the unmodified processor
+  // output; only its comparison signature uses the injector output.
   assign paired_data_payload_a =
       {core_a_data_we, core_a_data_be, core_a_data_addr,
        (core_a_data_we ? core_a_data_wdata : 32'b0)};
@@ -537,8 +550,8 @@ module safety_riscv_soc_stage4f #(
       {core_b_data_we, core_b_data_be, core_b_data_addr_cmp,
        (core_b_data_we ? core_b_data_wdata_cmp : 32'b0)};
 
-  // Stage only non-MMIO requests. Both-MMIO transactions continue through the
-  // existing central MMIO interlock and replicated peripheral path. A mixed
+  // Stage only non-MMIO requests. Both-MMIO transactions go through the
+  // central MMIO interlock and the replicated peripheral path. A mixed
   // MMIO/RAM pair presents a valid mismatch to this stage and is rejected.
   assign paired_data_path_active = !paired_data_bypass;
 
@@ -598,8 +611,8 @@ module safety_riscv_soc_stage4f #(
   // --------------------------------------------------------------------------
 
   // RAM request comparison is performed by the registered paired capture
-  // stage. The existing comparator receives MMIO-only request-valid signals,
-  // preserving its original MMIO request and all-response comparison logic.
+  // stage. The comparator receives MMIO-only request-valid signals and
+  // compares MMIO requests and all responses.
   dcls_comparator u_dcls (
       .compare_en_i           (dcls_enable_o),
 
@@ -650,8 +663,8 @@ module safety_riscv_soc_stage4f #(
       .data_error_mismatch_o    (dcls_data_error_mismatch)
   );
 
-  // Merge error-status comparison with the existing transaction comparison.
-  // These combined signals feed the existing fault manager and interlocks.
+  // Merge error-status comparison with the transaction comparison.
+  // The combined signals feed the fault manager and the interlocks.
   assign dcls_instr_mismatch_o =
       dcls_instr_payload_mismatch | dcls_instr_error_mismatch;
   assign dcls_data_mismatch_o =
@@ -687,11 +700,11 @@ module safety_riscv_soc_stage4f #(
   // Fault manager
   //
   // The MMIO interlock fault is combined with data divergence so an unsafe
-  // shared-peripheral request also triggers the existing sticky data fault
+  // shared-peripheral request also triggers the sticky data fault
   // response, even when the Basic profile disables DCLS comparison.
   // --------------------------------------------------------------------------
 
-  safety_fault_manager_stage4f u_fault_manager (
+  safety_fault_manager u_fault_manager (
       .clk_i                 (clk_i),
       .rst_ni                (soc_rst_ni),
       .dcls_instr_mismatch_i (dcls_instr_mismatch_o |

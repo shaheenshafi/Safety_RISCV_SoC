@@ -40,7 +40,7 @@ module safety_manager_uvm_tb;
       .supervisor_fault_o       (sm_if.supervisor_fault)
   );
 
-  safety_fault_manager_stage4f u_fault_manager (
+  safety_fault_manager u_fault_manager (
       .clk_i                               (clk),
       .rst_ni                              (sm_if.rst_n),
       .dcls_instr_mismatch_i               (sm_if.instr_mismatch),

@@ -231,7 +231,7 @@ module safety_execution_supervisor_tb;
     checks = checks + 1;
     $display("PASS: reset clears sticky faults");
 
-    $display("STAGE 4F SUPERVISOR TEST PASS (%0d checks)", checks);
+    $display("SUPERVISOR TEST PASS (%0d checks)", checks);
     $finish;
   end
 

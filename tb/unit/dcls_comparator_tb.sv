@@ -388,7 +388,7 @@ module dcls_comparator_tb;
 
     $display("");
     $display("==============================================");
-    $display("DCLS COMPARATOR STAGE-3D PASS");
+    $display("DCLS COMPARATOR PASS");
     $display("==============================================");
 
     $finish;

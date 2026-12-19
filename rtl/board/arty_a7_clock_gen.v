@@ -13,10 +13,9 @@
 //   FVCO = 1000 MHz
 //   FOUT = 40 MHz
 //
-// The system clock was 50 MHz in earlier builds. The longest path of the
-// dual-core design (decode -> ALU -> branch -> cross-core comparison -> data
-// grant) needs about 20 ns, so 50 MHz was met by only 0.03 to 0.25 ns.
-// 40 MHz gives a robust margin.
+// 40 MHz rather than 50 MHz: the longest path (decode -> ALU -> branch ->
+// cross-core comparison -> data grant) is about 23 ns, which met 50 MHz only
+// by a few tens of picoseconds.
 //
 // Reset:
 //   reset_n is active-low.

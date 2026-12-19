@@ -2,8 +2,7 @@
 // Board-level manual fault-injection control
 //
 // Turns one arming switch and four push buttons into the inputs of the fault
-// injectors that already exist inside the SoC. It adds no injection path of
-// its own: the SoC applies an injection only when its runtime profile permits
+// injectors inside the SoC. It adds no injection path of its own: the SoC applies an injection only when its runtime profile permits
 // it (Diagnostic profile with explicit authorisation).
 //
 // trigger_i[0]  fault 0, Tier 2: flip a bit in the instruction word delivered
@@ -64,7 +63,7 @@ module demo_fault_injection_ctrl #(
   localparam [2:0] FAULT_T1_DATA_ADDR  = 3'd3;
   localparam [2:0] FAULT_EXEC_STALL    = 3'd4;
 
-  // Encodings of the existing injector modules.
+  // Target encodings of the injector modules.
   localparam [1:0] TIER1_DATA_ADDR   = 2'b01;
   localparam [1:0] TIER1_INSTR_ADDR  = 2'b10;
   localparam [2:0] TIER2_INSTR_RDATA = 3'b000;

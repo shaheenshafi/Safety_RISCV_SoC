@@ -1,8 +1,12 @@
 `timescale 1ns/1ps
 
 `include "fw_images.vh"
+// -----------------------------------------------------------------------------
+// C start-up smoke test on both cores: stack, .data, .bss, main().
+// Firmware: fw/src/apps/smoke_test.
+// -----------------------------------------------------------------------------
 
-module safety_riscv_soc_stage5_tb;
+module safety_riscv_soc_fw_smoke_tb;
 
   reg clk_i = 1'b0;
   reg rst_ni = 1'b0;
@@ -54,8 +58,8 @@ module safety_riscv_soc_stage5_tb;
   integer core_a_illegal_exception_count = 0;
   integer core_b_illegal_exception_count = 0;
 
-  safety_riscv_soc_stage4f #(
-      .MemInitFile(`FW_STAGE5_SMOKE_BSS_BOOT80)
+  safety_riscv_soc #(
+      .MemInitFile(`FW_SMOKE_TEST)
   ) dut (
       .clk_i (clk_i),
       .rst_ni (rst_ni),
@@ -243,7 +247,7 @@ module safety_riscv_soc_stage5_tb;
   end
 
   initial begin
-    $display("Starting Stage 5 C firmware smoke test");
+    $display("Starting C firmware smoke test");
 
     // Allow external reset to initialize the SoC.
     repeat (4) @(posedge clk_i);
@@ -294,7 +298,7 @@ module safety_riscv_soc_stage5_tb;
 
     $display("");
     $display("==========================================");
-    $display("STAGE 5 C FIRMWARE SMOKE TEST: PASS");
+    $display("C FIRMWARE SMOKE TEST: PASS");
     $display("==========================================");
     $display("Core A result       : 0x0000000C");
     $display("Core B result       : 0x0000000C");

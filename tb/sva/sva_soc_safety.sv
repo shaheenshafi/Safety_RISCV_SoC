@@ -2,7 +2,7 @@
 
 // -----------------------------------------------------------------------------
 // System-level SystemVerilog assertions for the safety-oriented SoC,
-// attached to safety_riscv_soc_stage4f with 'bind'.
+// attached to safety_riscv_soc with 'bind'.
 //
 // SOC1  Safe state, once entered, is held until reset.
 // SOC2  Any comparison mismatch latches a fault on the next clock edge
@@ -96,7 +96,7 @@ module sva_soc_safety (
 
 endmodule
 
-bind safety_riscv_soc_stage4f sva_soc_safety u_sva_soc_safety (
+bind safety_riscv_soc sva_soc_safety u_sva_soc_safety (
     .clk_i                    (clk_i),
     .soc_rst_ni               (soc_rst_ni),
     .selected_profile_o       (selected_profile_o),

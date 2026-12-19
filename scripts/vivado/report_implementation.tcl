@@ -2,7 +2,7 @@
 # Safety-Oriented RISC-V SoC - implementation evidence
 #
 # Run after "Generate Bitstream" has finished:
-#   source E:/Dissertation/Working_Model_RISCV/scripts/vivado/report_implementation.tcl
+#   source <repo>/scripts/vivado/report_implementation.tcl
 #
 # Copies the standard reports and the bitstream to results/fpga_build_<stamp>/
 # and adds a hierarchical utilization report (resources per module), which is

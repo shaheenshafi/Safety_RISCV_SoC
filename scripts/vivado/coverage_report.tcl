@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 # Functional coverage report (text) of the UVM safety-manager test
 #
-#   source E:/Dissertation/Working_Model_RISCV/scripts/vivado/coverage_report.tcl
+#   source <repo>/scripts/vivado/coverage_report.tcl
 #
 # Runs the UVM test and writes results/coverage_<stamp>/coverage_summary.txt
 # ------------------------------------------------------------------------------

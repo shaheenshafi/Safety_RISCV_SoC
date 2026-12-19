@@ -19,4 +19,4 @@ SECTIONS
 }
 
 ASSERT(ADDR(.text) == 0x00100080,
-       "ERROR: native double-fault test must start at 0x00100080")
+       "ERROR: test code must start at 0x00100080")

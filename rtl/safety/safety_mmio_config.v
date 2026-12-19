@@ -1,6 +1,20 @@
+// -----------------------------------------------------------------------------
+// Runtime configuration block (MMIO, base 0x0020_0000)
+//
+//   0x00 PROFILE_CTRL    profile: 00 Basic, 01 Safety, 10 Diagnostic
+//   0x04 INJECTION_AUTH  fault-injection authorisation (Diagnostic only)
+//   0x08 PROFILE_STATUS  read-only policy status
+//   0x0C FAULT_STATUS    read-only fault-manager status
+//   0x10 HEARTBEAT       firmware heartbeat, kicks the supervisor
+//   0x14 BOARD_CTRL      read-only board switches
+//
+// The profile and the authorisation are stored with their complements; a
+// disagreement is a configuration-integrity fault. The SoC instantiates this
+// block twice and compares the two copies.
+// -----------------------------------------------------------------------------
 `timescale 1ns/1ps
 
-module safety_mmio_config_stage4f (
+module safety_mmio_config (
     input  wire        clk_i,
     input  wire        rst_ni,
 

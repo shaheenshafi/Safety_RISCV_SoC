@@ -10,5 +10,4 @@ xsim.dir/
 # Results keep their own logs
 !/results/**/*.log
 # Firmware build outputs
-/fw/src/stage5/build/
 /fw/build/

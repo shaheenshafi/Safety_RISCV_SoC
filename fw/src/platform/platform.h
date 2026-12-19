@@ -1,9 +1,9 @@
-#ifndef STAGE5_PLATFORM_H
-#define STAGE5_PLATFORM_H
+#ifndef PLATFORM_H
+#define PLATFORM_H
 
 #include <stdint.h>
 
-/* Stage 4F-compatible MMIO register map */
+/* MMIO register map */
 #define PLATFORM_REG_PROFILE_CTRL    0x00200000u
 #define PLATFORM_REG_INJECTION_AUTH  0x00200004u
 #define PLATFORM_REG_PROFILE_STATUS  0x00200008u

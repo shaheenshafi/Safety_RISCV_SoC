@@ -1,6 +1,16 @@
+// -----------------------------------------------------------------------------
+// Fault manager
+//
+// Latches the first fault and its code one clock edge after any fault input
+// is seen, and requests the safe state. Everything stays latched until
+// reset. Codes: 01 instruction mismatch, 02 data mismatch, 03 supervisor,
+// 04 Ibex double fault, 05 configuration integrity, 06 MMIO replica
+// disagreement. If several inputs are active in the same cycle, the
+// lowest code wins.
+// -----------------------------------------------------------------------------
 `timescale 1ns/1ps
 
-module safety_fault_manager_stage4f (
+module safety_fault_manager (
     input  wire       clk_i,
     input  wire       rst_ni,
 
@@ -32,10 +42,7 @@ module safety_fault_manager_stage4f (
   localparam [7:0] FAULT_CONFIG_INTEGRITY = 8'h05;
   localparam [7:0] FAULT_MMIO_REPLICA_INTEGRITY = 8'h06;
 
-  // A fault remains latched until external reset. Existing source priority is
-  // preserved; the new configuration-integrity category is selected only
-  // when it is the first and only newly observed source in that clock cycle.
-  // Individual source indicators remain sticky independently of code priority.
+  // The per-source flags are sticky independently of the code priority.
   always @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
       fault_latched_o <= 1'b0;

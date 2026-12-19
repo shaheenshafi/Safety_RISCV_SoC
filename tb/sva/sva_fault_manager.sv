@@ -104,7 +104,7 @@ module sva_fault_manager (
 
 endmodule
 
-bind safety_fault_manager_stage4f sva_fault_manager u_sva_fault_manager (
+bind safety_fault_manager sva_fault_manager u_sva_fault_manager (
     .clk_i                          (clk_i),
     .rst_ni                         (rst_ni),
     .dcls_instr_mismatch_i          (dcls_instr_mismatch_i),

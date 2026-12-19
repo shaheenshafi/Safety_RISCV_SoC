@@ -1,3 +1,11 @@
+// -----------------------------------------------------------------------------
+// Lockstep comparator
+//
+// Compares the bus activity of Core A and Core B in every cycle:
+// instruction request, address and response, and data request, write
+// enable, byte enable, address, write data and response. Combinational.
+// Any difference while compare_en_i is high is a mismatch.
+// -----------------------------------------------------------------------------
 `timescale 1ns/1ps
 
 module dcls_comparator (

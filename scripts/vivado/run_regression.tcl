@@ -2,7 +2,7 @@
 # Safety-Oriented RISC-V SoC - behavioural regression in XSim
 #
 # Usage (Vivado Tcl Console, with the generated project open):
-#   source E:/Dissertation/Working_Model_RISCV/scripts/vivado/run_regression.tcl
+#   source <repo>/scripts/vivado/run_regression.tcl
 #
 # Optional: run a subset by setting a glob pattern first, for example
 #   set REGRESSION_PATTERN unit_*

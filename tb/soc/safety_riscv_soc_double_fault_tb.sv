@@ -1,8 +1,13 @@
 `timescale 1ns/1ps
 
 `include "fw_images.vh"
+// -----------------------------------------------------------------------------
+// Ibex double fault: firmware takes a second exception inside the trap
+// handler; both cores must report it and the fault manager must latch
+// code 04. Firmware: fw/src/asm/double_fault.S.
+// -----------------------------------------------------------------------------
 
-module safety_riscv_soc_stage4f_native_double_fault_tb;
+module safety_riscv_soc_double_fault_tb;
 
   reg clk_i = 1'b0;
   reg rst_ni = 1'b0;
@@ -35,8 +40,8 @@ module safety_riscv_soc_stage4f_native_double_fault_tb;
   reg core_a_native_pulse_seen = 1'b0;
   reg core_b_native_pulse_seen = 1'b0;
 
-  safety_riscv_soc_stage4f #(
-      .MemInitFile(`FW_STAGE4F_NATIVE_DOUBLE_FAULT)
+  safety_riscv_soc #(
+      .MemInitFile(`FW_DOUBLE_FAULT)
   ) dut (
       .clk_i (clk_i),
       .rst_ni (rst_ni),

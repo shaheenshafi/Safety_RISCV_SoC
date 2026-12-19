@@ -1,8 +1,13 @@
 `timescale 1ns/1ps
 
 `include "fw_images.vh"
+// -----------------------------------------------------------------------------
+// SoC safety-mechanism tests. One testbench, one scenario per simulation
+// set, selected with a +plusarg (see scripts/vivado/create_project.tcl).
+// Firmware: fw/src/asm/heartbeat.S.
+// -----------------------------------------------------------------------------
 
-module safety_riscv_soc_stage4f_tb;
+module safety_riscv_soc_tb;
 
   reg clk_i = 1'b0;
   reg rst_ni = 1'b0;
@@ -53,8 +58,8 @@ module safety_riscv_soc_stage4f_tb;
   reg interlock_fault_seen = 1'b0;
   reg dcls_mismatch_seen = 1'b0;
 
-  safety_riscv_soc_stage4f #(
-      .MemInitFile(`FW_STAGE4F_HEARTBEAT)
+  safety_riscv_soc #(
+      .MemInitFile(`FW_HEARTBEAT)
   ) dut (
       .clk_i (clk_i),
       .rst_ni (rst_ni),
@@ -122,7 +127,7 @@ module safety_riscv_soc_stage4f_tb;
           dut.core_a.u_ram.a_addr_i == RESULT_RAM_ADDR &&
           dut.core_a.u_ram.a_wdata_i == SUCCESS_MARKER) begin
         core_a_success_seen = 1'b1;
-        $display("[%0t] Core A wrote Stage 4F success marker", $time);
+        $display("[%0t] Core A wrote success marker", $time);
       end
 
       if (dut.core_b.u_ram.a_req_i &&
@@ -130,7 +135,7 @@ module safety_riscv_soc_stage4f_tb;
           dut.core_b.u_ram.a_addr_i == RESULT_RAM_ADDR &&
           dut.core_b.u_ram.a_wdata_i == SUCCESS_MARKER) begin
         core_b_success_seen = 1'b1;
-        $display("[%0t] Core B wrote Stage 4F success marker", $time);
+        $display("[%0t] Core B wrote success marker", $time);
       end
     end
   end
@@ -329,9 +334,9 @@ module safety_riscv_soc_stage4f_tb;
         dut.soc_rst_ni !== 1'b0 ||
         dut.core_a.core_rst_ni !== 1'b0 ||
         dut.core_b.core_rst_ni !== 1'b0)
-      $fatal(1, "Stage 4F reset defaults or initial safe state incorrect");
+      $fatal(1, "Reset defaults or initial safe state incorrect");
 
-    $display("PASS: Stage 4F reset profile and fault-manager defaults");
+    $display("PASS: reset profile and fault-manager defaults");
 
     rst_ni = 1'b1;
     #1;
@@ -355,7 +360,7 @@ module safety_riscv_soc_stage4f_tb;
         dut.core_b.core_rst_ni !== 1'b0)
       $fatal(1, "SoC reset did not release after two edges or core reset released early");
 
-    // Each processor wrapper retains its local two-stage reset synchronizer.
+    // Each core channel has its own two-stage reset synchroniser.
     @(posedge clk_i);
     #1;
     if (dut.core_a.core_rst_ni !== 1'b0 ||
@@ -1076,7 +1081,7 @@ module safety_riscv_soc_stage4f_tb;
       $display("PASS: grant disagreement prevented both replica state commits");
       $display("");
       $display("===============================================");
-      $display("STAGE 4F MMIO REPLICA INTEGRITY: PASS");
+      $display("MMIO REPLICA INTEGRITY: PASS");
       $display("Replicated state consistency : VERIFIED");
       $display("Response-data fault blocking : VERIFIED");
       $display("Grant-consensus commit gate  : VERIFIED");
@@ -1085,10 +1090,10 @@ module safety_riscv_soc_stage4f_tb;
       $finish;
 
     end else if ($test$plusargs("profile_integrity_test")) begin
-      $display("Starting Stage 4F configuration-integrity test");
+      $display("Starting configuration-integrity test");
 
       // Keep both processors quiescent while exercising the shared MMIO
-      // configuration peripheral through the existing matched-write helper.
+      // configuration peripheral through the matched-write helper.
       force dut.core_a.core_rst_ni = 1'b0;
       force dut.core_b.core_rst_ni = 1'b0;
       #1;
@@ -1202,7 +1207,7 @@ module safety_riscv_soc_stage4f_tb;
       $display("PASS: injection-authorization corruption detected and injection inhibited");
       $display("");
       $display("================================================");
-      $display("STAGE 4F CONFIGURATION-INTEGRITY TEST: PASS");
+      $display("CONFIGURATION-INTEGRITY TEST: PASS");
       $display("Complementary profile storage : VERIFIED");
       $display("Complementary auth storage    : VERIFIED");
       $display("Fail-safe DCLS policy         : VERIFIED");
@@ -1212,7 +1217,7 @@ module safety_riscv_soc_stage4f_tb;
       $finish;
 
     end else if ($test$plusargs("profile_policy_test")) begin
-      $display("Starting Stage 4F profile-policy integration test");
+      $display("Starting profile-policy integration test");
 
       // Hold both processors in reset to isolate the MMIO peripheral.
       force dut.core_a.core_rst_ni = 1'b0;
@@ -1324,7 +1329,7 @@ module safety_riscv_soc_stage4f_tb;
 
       $display("");
       $display("==============================================");
-      $display("STAGE 4F PROFILE POLICY INTEGRATION PASS");
+      $display("PROFILE POLICY INTEGRATION PASS");
       $display("Profile policies              : CONFIRMED");
       $display("Reserved profile rejection    : CONFIRMED");
       $display("Injection authorisation       : CONFIRMED");
@@ -1335,7 +1340,7 @@ module safety_riscv_soc_stage4f_tb;
       $finish;
 
     end else if ($test$plusargs("address_guard_test")) begin
-      $display("Starting Stage 4G RAM address-guard test");
+      $display("Starting RAM address-guard test");
       wait (dcls_enable_o === 1'b1 &&
             core_a_success_seen && core_b_success_seen);
 
@@ -1475,12 +1480,12 @@ module safety_riscv_soc_stage4f_tb;
       release dut.core_b.data_addr;
       release dut.core_b.data_wdata;
 
-      $display("STAGE 4G RAM ADDRESS-GUARD PASS");
+      $display("RAM ADDRESS-GUARD PASS");
       $display("Boundary decode, blocked write, bus error and safe state confirmed");
       $finish;
 
     end else if ($test$plusargs("dcls_store_inhibit_test")) begin
-      $display("Starting Stage 4G DCLS store-inhibit test");
+      $display("Starting DCLS store-inhibit test");
       wait (dcls_enable_o === 1'b1 &&
             core_a_success_seen && core_b_success_seen);
       @(negedge clk_i);
@@ -1583,13 +1588,13 @@ module safety_riscv_soc_stage4f_tb;
         $fatal(1, "Both cores did not recover after common external reset");
 
       $display("PASS: Latched fault reset and synchronized core recovery");
-      $display("STAGE 4G DCLS STORE-INHIBIT PASS");
+      $display("DCLS STORE-INHIBIT PASS");
       $display("Both RAM requests were inhibited before the clock edge");
       $display("Sticky data fault and safe state confirmed");
       $finish;
 
     end else if ($test$plusargs("instruction_guard_test")) begin
-      $display("Starting Stage 4G instruction address-guard test");
+      $display("Starting instruction address-guard test");
       wait (dcls_enable_o === 1'b1 &&
             core_a_success_seen && core_b_success_seen &&
             heartbeat_update_count >= 2);
@@ -1631,7 +1636,7 @@ module safety_riscv_soc_stage4f_tb;
       release dut.core_b.instr_req;
       release dut.core_b.instr_addr;
 
-      $display("STAGE 4G INSTRUCTION ADDRESS-GUARD PASS");
+      $display("INSTRUCTION ADDRESS-GUARD PASS");
       $display("Blocked fetch, bus-error response and safe state confirmed");
       $finish;
 
@@ -1863,7 +1868,7 @@ module safety_riscv_soc_stage4f_tb;
       disable fork;
 
     end else if ($test$plusargs("supervisor_timeout_test")) begin
-      $display("Starting controlled Stage 4F heartbeat-loss test");
+      $display("Starting controlled heartbeat-loss test");
 
       fork
         begin
@@ -1914,7 +1919,7 @@ module safety_riscv_soc_stage4f_tb;
 
           $display("");
           $display("==============================================");
-          $display("STAGE 4F CONTROLLED HEARTBEAT-LOSS PASS");
+          $display("CONTROLLED HEARTBEAT-LOSS PASS");
           $display("Supervisor fault code      : 0x03");
           $display("Timeout detection          : CONFIRMED");
           $display("Sticky fault and safe state: CONFIRMED");
@@ -1934,7 +1939,7 @@ module safety_riscv_soc_stage4f_tb;
       disable fork;
 
     end else begin
-      $display("Starting Stage 4F dual-core heartbeat integration test");
+      $display("Starting dual-core heartbeat integration test");
 
       fork
         begin
@@ -1978,7 +1983,7 @@ module safety_riscv_soc_stage4f_tb;
 
           $display("");
           $display("==============================================");
-          $display("STAGE 4F HEARTBEAT INTEGRATION PASS");
+          $display("HEARTBEAT INTEGRATION PASS");
           $display("Accepted heartbeat updates : %0d",
                    heartbeat_update_count);
           $display("Core A success marker      : CONFIRMED");
@@ -1994,7 +1999,7 @@ module safety_riscv_soc_stage4f_tb;
           repeat (2000) @(posedge clk_i);
           $fatal(
               1,
-              "Stage 4F integration timeout: heartbeats=%0d CoreA_success=%b CoreB_success=%b fault=%b code=%02h",
+              "Integration timeout: heartbeats=%0d CoreA_success=%b CoreB_success=%b fault=%b code=%02h",
               heartbeat_update_count, core_a_success_seen,
               core_b_success_seen, fault_latched_o, fault_code_o);
         end

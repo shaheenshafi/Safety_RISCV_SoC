@@ -1,3 +1,11 @@
+// -----------------------------------------------------------------------------
+// Response fault injector (Tier 2)
+//
+// Sits between the RAM/MMIO response and the Ibex core. When enabled, XORs
+// fault_inject_mask_i into the instruction word (target 0) or the read data
+// (target 1) that the core receives. The core then really executes with
+// the corrupted value. Used on Core B only.
+// -----------------------------------------------------------------------------
 `timescale 1ns/1ps
 
 module core_response_fault_injector (

@@ -105,7 +105,7 @@ module sva_mmio_config (
 
 endmodule
 
-bind safety_mmio_config_stage4f sva_mmio_config u_sva_mmio_config (
+bind safety_mmio_config sva_mmio_config u_sva_mmio_config (
     .clk_i                    (clk_i),
     .rst_ni                   (rst_ni),
     .safe_state_i             (safe_state_i),

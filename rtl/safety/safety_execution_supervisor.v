@@ -1,6 +1,5 @@
-`timescale 1ns/1ps
-
-// Standalone execution supervisor for Stage 4F.
+// -----------------------------------------------------------------------------
+// Execution supervisor
 //
 // The watchdog is windowed:
 //   - A kick before MIN_KICK_CYCLES is an early-service fault.
@@ -11,7 +10,10 @@
 // Its source and meaning must be established by the integrating design.
 //
 // Fault outputs are sticky until reset. Disabling supervision clears the
-// timer counters but does not clear previously detected faults.
+// timer counters but does not clear faults already detected.
+// -----------------------------------------------------------------------------
+`timescale 1ns/1ps
+
 module safety_execution_supervisor #(
     parameter integer MIN_KICK_CYCLES        = 4,
     parameter integer MAX_KICK_CYCLES        = 16,

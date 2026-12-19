@@ -1,3 +1,11 @@
+// -----------------------------------------------------------------------------
+// Comparison-path fault injector (Tier 1)
+//
+// XORs fault_inject_mask_i into one Core B signal as it is seen by the
+// lockstep comparison: data write data (target 0), data address (1) or
+// instruction address (2). Core B itself is not disturbed. Used to show
+// that the comparator detects a difference on each of these signals.
+// -----------------------------------------------------------------------------
 `timescale 1ns/1ps
 
 module dcls_fault_injector (
