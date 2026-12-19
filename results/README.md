@@ -14,3 +14,8 @@ The board photos and serial capture (19 and 20 Nov) and the screenshots
 (17 Nov) were taken at tag `baselined`, before the files and modules were
 renamed. The design is the same: the 19 Dec build has the same utilization,
 timing and power as the 17 Nov one.
+
+The 19 Dec runs were made on the working tree that was then committed as
+`72751d3`, so `summary.txt` and `BUILD_INFO.txt` show the previous commit,
+`cf299ee`. The bitstream was built before an unused wire that the SoC
+testbench probes was put back; the hardware is the same.

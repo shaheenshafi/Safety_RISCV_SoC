@@ -83,8 +83,8 @@ results/        reports, logs and board captures
 docs/           known limitations
 ```
 
-All RTL in `rtl/` is Verilog-2001. Testbenches, assertions and the UVM
-environment are SystemVerilog.
+All RTL in `rtl/` is Verilog (no SystemVerilog constructs). Testbenches,
+assertions and the UVM environment are SystemVerilog.
 
 ## Running
 
@@ -106,6 +106,13 @@ Firmware (only needed to change it; the images are checked in):
 ```
 bash fw/build.sh             # build and compare with fw/images
 bash fw/build.sh --install   # build and replace fw/images
+```
+
+The battery-monitor logic also has a host test (any C compiler):
+
+```
+cd fw/src/apps/battery_monitor
+gcc -I. tests/test_battery_monitor.c battery_monitor.c battery_dataset.c -o /tmp/bm_test && /tmp/bm_test
 ```
 
 ## Board
