@@ -1,0 +1,6 @@
+Safety-Oriented RISC-V SoC - FPGA build evidence
+Date   : 2026-12-19 14:36:55
+Vivado : 2026.1
+Commit : cf299ee1b9306088ed4887bd2f9a4b1b1c498ef1 (working tree has uncommitted changes)
+Part   : xc7a100tcsg324-1
+Impl strategy : Performance_ExplorePostRoutePhysOpt

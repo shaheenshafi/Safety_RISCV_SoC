@@ -1,5 +1,6 @@
-Vivado 2026.1 GUI captures, run of 2026-11-17 (regression_20261117_170756,
-fpga_build_20261117_1802).
+Vivado 2026.1 GUI captures, 2026-11-17, taken at tag 'baselined'.
+Module names in the schematic are the names used before the 19 Dec clean-up
+(e.g. safety_riscv_soc_stage4f is now safety_riscv_soc).
 
 01, 02  XSim behavioural simulation of the board demo (simulation set board_demo).
         Waveform rows:
